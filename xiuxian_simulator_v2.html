@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>太虛仙途：至尊修仙模擬器-終極轉生版</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(20, 30, 48, 0.85);
+            --border-color: #2a4365;
+            --text-color: #e2e8f0;
+            --accent-color: #00f2fe;
+            --accent-sec: #4facfe;
+            --epic-color: #a855f7;
+            --legend-color: #eab308;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Microsoft JhengHei, sans-serif; }
+        body { background: radial-gradient(circle at center, #1e2640 0%, var(--bg-color) 100%); color: var(--text-color); margin: 0; padding: 20px; min-height: 100vh; }
+        h1, h2, h3 { text-shadow: 0 0 10px var(--accent-color); color: #fff; margin-top: 0; }
+        .game-container { display: grid; grid-template-columns: 280px 1fr; gap: 20px; max-width: 1400px; margin: 0 auto; }
+        .panel { background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 8px 32px 0 rgba(0,0,0,0.37); backdrop-filter: blur(4px); }
+        .btn { background: linear-gradient(135deg, var(--accent-sec) 0%, var(--accent-color) 100%); color: #000; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; margin: 4px; display: inline-block; }
+        .btn:hover { transform: scale(1.05); box-shadow: 0 0 12px var(--accent-color); }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; }
+        .btn-success { background: linear-gradient(135deg, #10b981, #047857); color: white; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { background: #1a202c; color: #a0aec0; border: 1px solid var(--border-color); padding: 10px 20px; border-radius: 8px; cursor: pointer; }
+        .tab-btn.active { background: var(--border-color); color: #fff; border-color: var(--accent-color); }
+        .main-content { min-height: 600px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .log-box { background: #05070c; border: 1px solid #1a202c; height: 300px; overflow-y: auto; padding: 10px; font-family: monospace; border-radius: 6px; font-size: 13px; }
+        .item-card { background: rgba(255,255,255,0.05); padding: 10px; border-radius: 6px; border-left: 4px solid var(--accent-color); margin-bottom: 8px; }
+        .epic { color: var(--epic-color); text-shadow: 0 0 5px var(--epic-color); }
+        .legend { color: var(--legend-color); text-shadow: 0 0 5px var(--legend-color); }
+        .stat-btn { padding: 2px 8px; font-size: 12px; }
+        .hidden { display: none !important; }
+        .illust-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+        .illust-card { background: #151c2c; border: 1px solid #2d3748; padding: 10px; text-align: center; border-radius: 6px; opacity: 0.4; }
+        .illust-card.unlocked { opacity: 1; border-color: var(--accent-color); box-shadow: 0 0 8px rgba(0,242,254,0.2); }
+        .skill-node { background: rgba(26, 32, 44, 0.8); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; margin-bottom: 10px; position: relative; }
+        .skill-node.learned { border-color: var(--legend-color); box-shadow: 0 0 10px rgba(234, 179, 8, 0.3); }
+        .badge { background: #4a5568; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+        .badge.active { background: var(--legend-color); color: #000; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <!-- 左側玩家面板 -->
+    <div class="panel" id="player-panel">
+        <h2 id="p-name">未創角</h2>
+        <div id="p-title" class="legend" style="font-size:13px; margin-bottom:10px;"></div>
+        <hr style="border-color: var(--border-color)">
+        <p>性別: <span id="p-gender">-</span> | 職業: <span id="p-job">-</span></p>
+        <p>陣營: <span id="p-camp">-</span></p>
+        <p>境界: <span id="p-realm" class="epic">凡人階一層</span></p>
+        <p>輪迴轉生次數: <span id="p-reborn" style="color: #f43f5e; font-weight: bold;">0</span> 次</p>
+        <p>先天潛力加成: <span id="p-reborn-bonus" style="color: #f43f5e;">+0%</span></p>
+        <p>靈石: <span id="p-money" style="color:#eab308;">0</span></p>
+        <p>修為: <span id="p-exp">0</span> / <span id="p-maxexp">100</span></p>
+        
+        <h3>基礎屬性 (剩餘點數: <span id="p-points">0</span>)</h3>
+        <p>生命: <span id="p-hp">100</span> <button class="btn stat-btn hidden" onclick="addStat('hp')">+</button></p>
+        <p>攻擊: <span id="p-atk">10</span> <button class="btn stat-btn hidden" onclick="addStat('atk')">+</button></p>
+        <p>防禦: <span id="p-def">5</span> <button class="btn stat-btn hidden" onclick="addStat('def')">+</button></p>
+        <p>暴擊: <span id="p-crit">5</span>% <button class="btn stat-btn hidden" onclick="addStat('crit')">+</button></p>
+        <button class="btn" onclick="gainExp(50)">打坐修煉(+50修為)</button>
+        
+        <h3>出戰寵物 (<span id="active-pet-count">0</span>/3)</h3>
+        <div id="active-pets-list" style="font-size:13px; color:#a0aec0;">無上場寵物</div>
+        
+        <hr style="border-color: var(--border-color); margin-top:20px;">
+        <h3>系統控制</h3>
+        <button class="btn btn-success" style="width:100%; margin:4px 0;" onclick="saveGame(true)">手動存檔</button>
+        <button class="btn btn-danger" style="width:100%; margin:4px 0;" onclick="restartGame()">完全重開一局</button>
+        <button class="btn btn-danger" id="reborn-btn" style="width:100%; margin:4px 0; background: linear-gradient(135deg, #ec4899, #be185d);" onclick="reborn()">涅槃轉生 (需元嬰境)</button>
+    </div>
+
+    <!-- 右側主導覽 -->
+    <div>
+        <div class="tabs" id="main-tabs">
+            <button class="tab-btn active" id="tab-create" onclick="switchTab('create-tab')">角色創建</button>
+            <button class="tab-btn" onclick="switchTab('bag-tab')">背包物資</button>
+            <button class="tab-btn" onclick="switchTab('skill-tab')">功法與天賦樹</button>
+            <button class="tab-btn" onclick="switchTab('summon-tab')">天道召喚</button>
+            <button class="tab-btn" onclick="switchTab('battle-tab')">歷練副本(掛機)</button>
+            <button class="tab-btn" onclick="switchTab('craft-tab')">修仙百藝</button>
+            <button class="tab-btn" onclick="switchTab('pet-tab')">靈寵孵化</button>
+            <button class="tab-btn" onclick="switchTab('auction-tab')">坊市拍賣</button>
+            <button class="tab-btn" onclick="switchTab('book-tab')">諸天圖鑑</button>
+        </div>
+
+        <!-- 介面內容區 -->
+        <div class="panel main-content">
+            
+            <!-- 創角 -->
+            <div id="create-tab" class="tab-content">
+                <h2>創立修仙化身</h2>
+                <div id="reborn-welcome" style="margin-bottom: 15px; color: #f43f5e; font-weight: bold;"></div>
+                <p>名字：<input type="text" id="init-name" value="張小凡"></p>
+                <p>性別：
+                    <select id="init-gender">
+                        <option value="男">男 (純陽之力：攻擊+5)</option>
+                        <option value="女">女 (純陰之體：防禦+5)</option>
+                    </select>
+                </p>
+                <p>出身職業：
+                    <select id="init-job">
+                        <option value="劍修">劍修 (暴擊率 +10%)</option>
+                        <option value="法修">法修 (基礎生命 +50)</option>
+                        <option value="體修">體修 (基礎防禦 +15)</option>
+                    </select>
+                </p>
+                <p>天道陣營：
+                    <select id="init-camp">
+                        <option value="正道">正道 (浩然正氣：生命+30，防禦+5)</option>
+                        <option value="邪道">邪道 (不滅魔意：攻擊+12)</option>
+                        <option value="中立">中立 (天人合一：全屬性均勻小幅加成)</option>
+                    </select>
+                </p>
+                <button class="btn" onclick="createCharacter()">踏入仙途</button>
+            </div>
+
+            <!-- 背包 -->
+            <div id="bag-tab" class="tab-content hidden">
+                <h2>儲物袋（背包）</h2>
+                <div class="grid-2">
+                    <div>
+                        <h3>裝備與武器</h3>
+                        <div id="bag-equip"></div>
+                    </div>
+                    <div>
+                        <h3>功法、寵物蛋與材料</h3>
+                        <div id="bag-mat"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 功法與被動技能樹 -->
+            <div id="skill-tab" class="tab-content hidden">
+                <h2>功法修煉與被動天賦樹</h2>
+                <p>消耗靈石可以參悟並激活古老功法，永久增幅自身屬性（轉生後保留天賦樹進度）。</p>
+                <div id="skill-tree-container"></div>
+            </div>
+
+            <!-- 召喚系統 -->
+            <div id="summon-tab" class="tab-content hidden">
+                <h2>天道召喚天碑</h2>
+                <p>消耗 500 靈石進行一次專屬定向召喚：</p>
+                <div class="grid-3">
+                    <div class="panel"><button class="btn" onclick="draw('weapon')">召喚：神兵武器</button></div>
+                    <div class="panel"><button class="btn" onclick="draw('armor')">召喚：仙道防具</button></div>
+                    <div class="panel"><button class="btn" onclick="draw('petEgg')">召喚：太古靈蛋</button></div>
+                </div>
+                <div class="grid-2" style="margin-top:10px;">
+                    <div class="panel"><button class="btn" onclick="draw('mat')">召喚：煉骨材料</button></div>
+                    <div class="panel"><button class="btn" onclick="draw('skill')">召喚：無上神通</button></div>
+                </div>
+                <h3 style="margin-top:20px;">召喚結果</h3>
+                <div id="summon-result" class="item-card" style="min-height:50px;">等待仙長召喚...</div>
+            </div>
+
+            <!-- 歷練與自動掛機戰鬥 -->
+            <div id="battle-tab" class="tab-content hidden">
+                <h2>修仙歷練副本 (支援多回合自動掛機放置)</h2>
+                <div style="margin-bottom: 15px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px;">
+                    <span style="font-weight: bold;">選擇歷練地點：</span>
+                    <select id="battle-mode-select">
+                        <option value="normal">普通副本（十萬大山）[推廌煉氣境以上]</option>
+                        <option value="elite">菁英副本（崑崙仙境）[推薦金丹境以上]</option>
+                        <option value="boss">至尊 BOSS（荒古魔神）[推薦元嬰境以上]</option>
+                    </select>
+                    <button class="btn btn-success" id="auto-battle-btn" onclick="toggleAutoBattle()">開啟自動副本放置掛機</button>
+                    <span id="auto-status" style="margin-left:15px; color:#a0aec0;">目前狀態：停止掛機</span>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <h3>歷練與戰鬥播報</h3>
+                        <div id="battle-log" class="log-box"></div>
+                    </div>
+                    <div>
+                        <h3>當前目標與收益統計</h3>
+                        <div id="enemy-info" class="panel">等待進入歷練...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 煉丹煉器 -->
+            <div id="craft-tab" class="tab-content hidden">
+                <h2>修仙百藝秘室</h2>
+                <div class="grid-2">
+                    <div class="panel">
+                        <h3>隨機神兵煉器</h3>
+                        <p>材料需求：煉器鐵石 x2</p>
+                        <button class="btn" onclick="craftItem('weapon')">開爐煉器</button>
+                    </div>
+                    <div class="panel">
+                        <h3>九轉仙丹煉製</h3>
+                        <p>材料需求：仙道靈草 x2</p>
+                        <button class="btn" onclick="craftItem('potion')">開爐煉丹</button>
+                    </div>
+                </div>
+                <div id="craft-result" class="item-card" style="margin-top:15px;"></div>
+            </div>
+
+            <!-- 寵物與孵蛋 -->
+            <div id="pet-tab" class="tab-content hidden">
+                <h2>靈獸園 & 隨機孵蛋</h2>
+                <div class="grid-2">
+                    <div>
+                        <h3>擁有的靈寵蛋</h3>
+                        <div id="egg-list"></div>
+                    </div>
+                    <div>
+                        <h3>靈寵欄位 (可指派最多3隻出戰)</h3>
+                        <div id="pet-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 坊市拍賣 -->
+            <div id="auction-tab" class="tab-content hidden">
+                <h2>坊市大拍賣行</h2>
+                <div class="grid-2">
+                    <div>
+                        <h3>寄售（拍賣）你背包的物品</h3>
+                        <div id="auction-sell-list"></div>
+                    </div>
+                    <div>
+                        <h3>全服拍賣物資（購買區）</h3>
+                        <button class="btn" onclick="refreshAuctionMarket()">刷新坊市</button>
+                        <div id="auction-market-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 圖鑑 -->
+            <div id="book-tab" class="tab-content hidden">
+                <h2>諸天萬界圖鑑系統</h2>
+                <div class="tabs">
+                    <button class="btn" onclick="showBook('weapon')">武器</button>
+                    <button class="btn" onclick="showBook('armor')">防具</button>
+                    <button class="btn" onclick="showBook('card')">卡片</button>
+                    <button class="btn" onclick="showBook('pet')">靈寵</button>
+                    <button class="btn" onclick="showBook('monster')">小怪/菁英</button>
+                    <button class="btn" onclick="showBook('boss')">至尊BOSS</button>
+                </div>
+                <div id="book-display" class="illust-grid"></div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+// 全域資料庫與靜態字典（供圖鑑解鎖使用）
+const Dict = {
+    weapon: ["鐵劍", "青鋒劍", "太虛神劍", "誅仙古劍", "戰神殘劍"],
+    armor: ["道袍", "流光羽衣", "九天玄晶鎧", "混元太極甲", "太虛神晶衣"],
+    card: ["小妖卡", "天雷卡", "真龍庇護卡", "荒古魔神卡", "落單野狼卡"],
+    pet: ["靈狐", "吞天雀", "麒麟幼崽", "五爪金龍"],
+    monster: ["落單野狼", "白骨精", "九尾妖狐(菁英)", "撼天巨熊(菁英)"],
+    boss: ["天道化身", "荒古魔神", "通天教主"]
+};
+
+// 被動天賦/功法樹配置
+const SkillTreeConfig = [
+    { id: "s1", name: "太玄聚氣功", desc: "引天地靈氣入體，永久提升基礎生命值 +150", cost: 1000, effect: { hp: 150 } },
+    { id: "s2", name: "純陽無極劍意", desc: "凝練純陽劍罡，永久提升基礎攻擊力 +25", cost: 2500, effect: { atk: 25 } },
+    { id: "s3", name: "九轉金身訣", desc: "肉身成聖，如鋼鐵澆築，永久提升基礎防禦 +15", cost: 4000, effect: { def: 15 } },
+    { id: "s4", name: "天機神瞳術", desc: "洞察天道氣運，永久提升基礎暴擊率 +8%", cost: 6000, effect: { crit: 8 } },
+    { id: "s5", name: "混沌歸元經", desc: "萬法歸一，大幅永久增加生命+300、攻擊+50", cost: 12000, effect: { hp: 300, atk: 50 } }
+];
+
+// 預設遊戲狀態
+const defaultPlayer = {
+    name: "未創角", title: "無", gender: "-", job: "-", camp: "-",
+    hp: 100, curHp: 100, atk: 10, def: 5, crit: 5,
+    money: 2000, exp: 0, maxExp: 100, realmLevel: 1, points: 0,
+    rebornCount: 0, rebornBonus: 0, // 轉生系統
+    bag: [], pets: [], activePetIds: [],
+    learnedSkills: [], // 已學功法
+    unlockedBooks: { weapon:[], armor:[], card:[], pet:[], monster:[], boss:[] }
+};
+
+let player = JSON.parse(JSON.stringify(defaultPlayer));
+let autoBattleTimer = null;
+
+// 模擬拍賣行全域市場
+let auctionMarket = [
+    { id: 901, name: "天地造化丹", type: "potion", price: 300, desc: "隨機暴增屬性" },
+    { id: 902, name: "誅仙古劍", type: "weapon", price: 1500, desc: "至高神兵" }
+];
+
+// 頁面加載時自動讀檔
+window.onload = function() {
+    loadGame();
+    setInterval(() => { saveGame(false); }, 10000); // 每10秒背地自動存檔
+};
+
+// 存檔功能
+function saveGame(showAlert) {
+    localStorage.setItem("xiuxian_simulator_save", JSON.stringify(player));
+    if(showAlert) alert("💾 仙道記憶已封印存檔成功（已儲存至瀏覽器快取）！");
+}
+
+// 讀檔功能
+function loadGame() {
+    let saved = localStorage.getItem("xiuxian_simulator_save");
+    if(saved) {
+        try {
+            let parsed = JSON.parse(saved);
+            // 相容性屬性補齊
+            player = Object.assign({}, defaultPlayer, parsed);
+            updatePlayerUI();
+            if(player.name !== "未創角") {
+                document.querySelectorAll('.stat-btn').forEach(b => b.classList.remove('hidden'));
+                document.getElementById('tab-create').innerText = "角色轉生";
+                if(player.rebornCount > 0) {
+                    document.getElementById('reborn-welcome').innerText = `宿主已歷經 ${player.rebornCount} 次輪迴，當前先天潛力加成 ${player.rebornBonus}% 疊加生效中！`;
+                }
+                switchTab('bag-tab');
+            }
+        } catch(e) {
+            console.error("讀檔出錯", e);
+        }
+    }
+}
+
+// 完全重開一局
+function restartGame() {
+    if(confirm("⚠️ 確定要粉碎神魂、完全重開一局嗎？這將會清除當前所有進度、轉生次數和功法天賦！")) {
+        if(autoBattleTimer) clearInterval(autoBattleTimer);
+        autoBattleTimer = null;
+        document.getElementById('auto-status').innerText = "目前狀態：停止掛機";
+        document.getElementById('auto-battle-btn').innerText = "開啟自動副本放置掛機";
+        
+        player = JSON.parse(JSON.stringify(defaultPlayer));
+        localStorage.removeItem("xiuxian_simulator_save");
+        document.getElementById('tab-create').innerText = "角色創建";
+        document.getElementById('reborn-welcome').innerText = "";
+        document.querySelectorAll('.stat-btn').forEach(b => b.classList.add('hidden'));
+        
+        updatePlayerUI();
+        switchTab('create-tab');
+        alert("💥 諸天因果已重置！你已回到最初的起點。");
+    }
+}
+
+// 涅槃轉生系統
+function reborn() {
+    // 元嬰境為第21重天以上（5重天一階：凡人0-4, 煉氣5-9, 築基10-14, 金丹15-19, 元嬰20以上）
+    if(player.realmLevel < 20) {
+        return alert("❌ 轉生失敗：自身修為不足！至少需修煉達到【元嬰境（境界修為達20重天）】方可引動九天雷劫涅槃轉生！");
+    }
+    
+    if(confirm(`✨ 檢測到仙長修為已達元嬰境之上！\n確認要褪去凡軀，涅槃轉生嗎？\n\n【轉生福利】\n1. 轉生次數 +1，解鎖更高的先天潛力屬性增幅！\n2. 背包物品、靈寵、已被動修煉的功法樹將【全面完整保留】。\n3. 境界會重置回凡人階一層，但每次升級將獲得更高的潛力。`)) {
+        if(autoBattleTimer) clearInterval(autoBattleTimer);
+        autoBattleTimer = null;
+        document.getElementById('auto-status').innerText = "目前狀態：停止掛機";
+        document.getElementById('auto-battle-btn').innerText = "開啟自動副本放置掛機";
+        
+        // 累計轉生次數與加成
+        player.rebornCount = (player.rebornCount || 0) + 1;
+        player.rebornBonus = player.rebornCount * 20; // 每次轉生加20%全屬性
+        
+        // 重置屬性基礎與境界
+        player.name = "未創角";
+        player.realmLevel = 1;
+        player.exp = 0;
+        player.maxExp = 100;
+        player.points = 0;
+        player.hp = 100;
+        player.atk = 10;
+        player.def = 5;
+        player.crit = 5;
+        
+        document.getElementById('tab-create').innerText = "宿主轉生";
+        document.getElementById('reborn-welcome').innerText = `🔥 宿主已成功涅槃！當前為第 ${player.rebornCount} 次輪迴。請重新選擇本世的因果體質與陣營，獲得先天加成 +${player.rebornBonus}%！`;
+        
+        updatePlayerUI();
+        switchTab('create-tab');
+        alert("🌅 成功引動涅槃神火！你的神魂已攜帶前世的所有法寶、功法與靈寵轉生進入輪迴，請重新降生！");
+    }
+}
+
+// 初始化與分頁切換
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.getElementById(tabId).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    
+    // 找出對應觸發的按鈕
+    let tabButtons = document.querySelectorAll('.tab-btn');
+    tabButtons.forEach(btn => {
+        if(btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(tabId)) {
+            btn.classList.add('active');
+        }
+    });
+    
+    if(tabId === 'bag-tab') updateBagUI();
+    if(tabId === 'pet-tab') updatePetUI();
+    if(tabId === 'auction-tab') updateAuctionUI();
+    if(tabId === 'skill-tab') updateSkillTreeUI();
+    if(tabId === 'book-tab') showBook('weapon');
+}
+
+function logMsg(msg, elementId="battle-log") {
+    const box = document.getElementById(elementId);
+    if(box) {
+        box.innerHTML += `<div>${msg}</div>`;
+        box.scrollTop = box.scrollHeight;
+    }
+}
+
+// 解鎖圖鑑
+function unlockBook(type, name) {
+    if(!player.unlockedBooks[type].includes(name)) {
+        player.unlockedBooks[type].push(name);
+    }
+}
+
+// 創角/降生系統
+function createCharacter() {
+    let nameInput = document.getElementById('init-name').value || "無名修士";
+    player.name = nameInput;
+    player.gender = document.getElementById('init-gender').value;
+    player.job = document.getElementById('init-job').value;
+    player.camp = document.getElementById('init-camp').value;
+    
+    // 基礎重設
+    player.hp = 100;
+    player.atk = 10;
+    player.def = 5;
+    player.crit = 5;
+
+    // 性別加成
+    if(player.gender === "男") player.atk += 5;
+    if(player.gender === "女") player.def += 5;
+    
+    // 職業加成
+    if(player.job === "劍修") player.crit += 10;
+    if(player.job === "法修") player.hp += 50;
+    if(player.job === "體修") player.def += 15;
+    
+    // 陣營加成
+    if(player.camp === "正道") { player.hp += 30; player.def += 5; }
+    if(player.camp === "邪道") { player.atk += 12; }
+    if(player.camp === "中立") { player.hp += 15; player.atk += 5; player.def += 3; }
+    
+    // 被動天賦功法樹加成重新疊加
+    if(player.learnedSkills && player.learnedSkills.length > 0) {
+        player.learnedSkills.forEach(skId => {
+            let sk = SkillTreeConfig.find(s => s.id === skId);
+            if(sk && sk.effect) {
+                if(sk.effect.hp) player.hp += sk.effect.hp;
+                if(sk.effect.atk) player.atk += sk.effect.atk;
+                if(sk.effect.def) player.def += sk.effect.def;
+                if(sk.effect.crit) player.crit += sk.effect.crit;
+            }
+        });
+    }
+
+    // 輪迴轉生先天加成 (直接加成總面板)
+    let mult = 1 + (player.rebornBonus / 100);
+    player.hp = Math.floor(player.hp * mult);
+    player.atk = Math.floor(player.atk * mult);
+    player.def = Math.floor(player.def * mult);
+
+    // 隨機道號稱號
+    const titles = [
+        { n: "狂妄尊者", stat: "atk", v: 8 },
+        { n: "逍遙仙尊", stat: "crit", v: 7 },
+        { n: "紫府真人", stat: "hp", v: 40 },
+        { n: "不死天帝", stat: "def", v: 12 }
+    ];
+    let pickedTitle = titles[Math.floor(Math.random() * titles.length)];
+    player.title = `【${pickedTitle.n}】(隨機稱號加成: ${pickedTitle.stat}+${pickedTitle.v})`;
+    player[pickedTitle.stat] += pickedTitle.v;
+
+    player.curHp = player.hp;
+    
+    // 首次創角贈送初始材料
+    if(player.bag.length === 0) {
+        player.bag.push({ id: 1, name: "煉器鐵石", type: "mat", count: 4 });
+        player.bag.push({ id: 2, name: "仙道靈草", type: "mat", count: 4 });
+        player.bag.push({ id: 3, name: "落單野狼卡", type: "card", desc: "怪獸靈力卡" });
+        unlockBook("card", "落單野狼卡");
+    }
+
+    document.querySelectorAll('.stat-btn').forEach(b => b.classList.remove('hidden'));
+    document.getElementById('tab-create').innerText = "角色轉生";
+    
+    saveGame(false);
+    updatePlayerUI();
+    switchTab('bag-tab');
+    alert(`恭喜踏入修仙界！本世輪迴資質已全面生成！轉生潛力加成 ${player.rebornBonus}% 已全面完美注入肉身。`);
+}
+
+function updatePlayerUI() {
+    document.getElementById('p-name').innerText = player.name;
+    document.getElementById('p-title').innerText = player.title;
+    document.getElementById('p-gender').innerText = player.gender;
+    document.getElementById('p-job').innerText = player.job;
+    document.getElementById('p-camp').innerText = player.camp;
+    document.getElementById('p-money').innerText = player.money;
+    document.getElementById('p-exp').innerText = player.exp;
+    document.getElementById('p-maxexp').innerText = player.maxExp;
+    document.getElementById('p-points').innerText = player.points;
+    document.getElementById('p-hp').innerText = player.hp;
+    document.getElementById('p-atk').innerText = player.atk;
+    document.getElementById('p-def').innerText = player.def;
+    document.getElementById('p-crit').innerText = player.crit;
+    document.getElementById('p-reborn').innerText = player.rebornCount || 0;
+    document.getElementById('p-reborn-bonus').innerText = `+${player.rebornBonus || 0}%`;
+    
+    // 境界階級計算
+    let realms = ["凡人階", "煉氣境", "築基境", "金丹境", "元嬰境", "化神境", "渡劫大能"];
+    let rIdx = Math.min(Math.floor(player.realmLevel / 5), realms.length - 1);
+    let subLevel = (player.realmLevel % 5) + 1;
+    document.getElementById('p-realm').innerText = `${realms[rIdx]} ${subLevel}重天`;
+
+    // 戰鬥寵物上場顯示
+    let petListHtml = "";
+    player.activePetIds.forEach(id => {
+        let pet = player.pets.find(p => p.id === id);
+        if(pet) petListHtml += `<div>🐾 ${pet.name} (等階:${pet.quality}) - 攻+${pet.bonusAtk}</div>`;
+    });
+    document.getElementById('active-pets-list').innerHTML = petListHtml || "無上場寵物";
+    document.getElementById('active-pet-count').innerText = player.activePetIds.length;
+}
+
+function gainExp(amount) {
+    if(player.name === "未創角") return;
+    player.exp += amount;
+    if(player.exp >= player.maxExp) {
+        player.exp -= player.maxExp;
+        player.realmLevel++;
+        player.maxExp = Math.floor(player.maxExp * 1.3);
+        
+        // 轉生給予更多屬性點
+        let ptsGained = 5 + (player.rebornCount || 0) * 2;
+        player.points += ptsGained; 
+        player.atk += 2;
+        player.hp += 15;
+        logMsg(`🎉 <span class='legend'><b>境界突破！</b></span> 當前已晉升至境界修為更高重天！獲得 ${ptsGained} 點自由屬性。`);
+    }
+    updatePlayerUI();
+}
+
+function addStat(stat) {
+    if(player.points <= 0) return alert("剩餘屬性點不足！");
+    player.points--;
+    if(stat === 'hp') player.hp += 20;
+    if(stat === 'atk') player.atk += 3;
+    if(stat === 'def') player.def += 2;
+    if(stat === 'crit') player.crit += 1;
+    player.curHp = player.hp;
+    updatePlayerUI();
+}
+
+// 背包模組
+function updateBagUI() {
+    let equipHtml = "";
+    let matHtml = "";
+    player.bag.forEach((item) => {
+        let displayStr = `${item.name} ${item.count ? 'x'+item.count : ''} [${item.type}]`;
+        if(item.type === 'weapon' || item.type === 'armor' || item.type === 'skill' || item.type === 'card') {
+            equipHtml += `<div class="item-card flex-between"><span>${displayStr}<br><small>${item.desc || ''}</small></span></div>`;
+        } else {
+            matHtml += `<div class="item-card flex-between"><span>${displayStr}</span></div>`;
+        }
+    });
+    document.getElementById('bag-equip').innerHTML = equipHtml || "無裝備裝束";
+    document.getElementById('bag-mat').innerHTML = matHtml || "無材料與蛋";
+}
+
+// 功法天賦樹模組
+function updateSkillTreeUI() {
+    let html = "";
+    SkillTreeConfig.forEach(sk => {
+        let isLearned = player.learnedSkills.includes(sk.id);
+        html += `
+            <div class="skill-node ${isLearned ? 'learned' : ''}">
+                <div class="flex-between">
+                    <strong>${sk.name}</strong>
+                    <span class="badge ${isLearned ? 'active':''}">${isLearned ? '已參悟激活' : '未激活'}</span>
+                </div>
+                <p style="font-size:13px; color:#a0aec0; margin: 5px 0;">${sk.desc}</p>
+                ${!isLearned ? `<button class="btn" style="padding:4px 10px; font-size:12px;" onclick="learnSkill('${sk.id}')">消耗 ${sk.cost} 靈石進行參悟</button>` : '<span style="color:#eab308; font-size:12px;">★ 前世今生永恆被動加成已生效</span>'}
+            </div>
+        `;
+    });
+    document.getElementById('skill-tree-container').innerHTML = html;
+}
+
+function learnSkill(id) {
+    if(player.name === "未創角") return alert("請先創建降生角色！");
+    let sk = SkillTreeConfig.find(s => s.id === id);
+    if(!sk) return;
+    if(player.money < sk.cost) return alert("❌ 坊市靈石不足，無法閉關參悟此等至高無上功法！");
+    
+    player.money -= sk.cost;
+    player.learnedSkills.push(id);
+    
+    // 立刻注入屬性
+    if(sk.effect.hp) player.hp += sk.effect.hp;
+    if(sk.effect.atk) player.atk += sk.effect.atk;
+    if(sk.effect.def) player.def += sk.effect.def;
+    if(sk.effect.crit) player.crit += sk.effect.crit;
+    player.curHp = player.hp;
+
+    alert(`📜 恭喜你成功參悟【${sk.name}】！無上被動屬性已永久烙印在靈魂之中，轉生後依然保留！`);
+    updateSkillTreeUI();
+    updatePlayerUI();
+}
+
+// 抽卡/召喚系統
+function draw(type) {
+    if(player.money < 500) return alert("靈石不足500！無法驚動天道召喚。");
+    player.money -= 500;
+    
+    let pool = {
+        weapon: [{name:"青鋒劍", type:"weapon", desc:"隨機附加：攻擊+15"}, {name:"太虛神劍", type:"weapon", desc:"隨機附加：暴擊+8%"}],
+        armor: [{name:"流光羽衣", type:"armor", desc:"隨機附加：生命+100"}, {name:"混元太極甲", type:"armor", desc:"隨機附加：防禦+25"}],
+        petEgg: [{name:"洪荒凶獸蛋", type:"egg", pool:"epic"}, {name:"真龍神鳳蛋", type:"egg", pool:"legend"}],
+        mat: [{name:"煉器鐵石", type:"mat", count:2}, {name:"仙道靈草", type:"mat", count:2}],
+        skill: [{name:"九天禦雷真訣", type:"skill", desc:"戰鬥中有機率造成雙倍傷害"}, {name:"太乙劍氣", type:"skill", desc:"戰鬥時增加10%基礎破防"}]
+    };
+
+    let list = pool[type];
+    let prize = JSON.parse(JSON.stringify(list[Math.floor(Math.random() * list.length)]));
+    
+    if(type === 'weapon' || type === 'armor') {
+        prize.randBonus = Math.floor(Math.random() * 20) + 5;
+        prize.desc += ` (天道隨機氣運額外 +${prize.randBonus})`;
+        unlockBook(type, prize.name);
+    }
+
+    if(prize.type === 'mat') {
+        let existing = player.bag.find(i => i.name === prize.name);
+        if(existing) existing.count += prize.count;
+        else player.bag.push(prize);
+    } else {
+        prize.id = Date.now() + Math.random();
+        player.bag.push(prize);
+    }
+
+    document.getElementById('summon-result').innerHTML = `<span class="legend">【召喚成功】</span> 獲得了: <b>${prize.name}</b> (${prize.desc || '稀有修仙物資'})`;
+    updatePlayerUI();
+}
+
+// 被動掛機與歷練戰鬥核心
+function toggleAutoBattle() {
+    if(player.name === "未創角") return alert("請先建立修仙肉身！");
+    
+    if(autoBattleTimer) {
+        // 關閉掛機
+        clearInterval(autoBattleTimer);
+        autoBattleTimer = null;
+        document.getElementById('auto-status').innerText = "目前狀態：停止掛機";
+        document.getElementById('auto-battle-btn').innerText = "開啟自動副本放置掛機";
+    } else {
+        // 開啟掛機
+        document.getElementById('auto-status').innerText = "⚔️ 自動放置歷練中...";
+        document.getElementById('auto-battle-btn').innerText = "停止自動放置掛機";
+        executeBattleRound(); // 立即先執行一次
+        autoBattleTimer = setInterval(executeBattleRound, 3500); // 每3.5秒自動歷練一輪
+    }
+}
+
+function executeBattleRound() {
+    if(player.name === "未創角") {
+        clearInterval(autoBattleTimer);
+        return;
+    }
+    let mode = document.getElementById('battle-mode-select').value;
+    
+    let enemies = {
+        normal: { name: "落單野狼", hp: 120, atk: 12, def: 3, type:"monster" },
+        elite: { name: "九尾妖狐(菁英)", hp: 380, atk: 38, def: 18, type:"monster" },
+        boss: { name: "荒古魔神(至尊BOSS)", hp: 1300, atk: 90, def: 45, type:"boss" }
+    };
+    let enemy = { ...enemies[mode] };
+    unlockBook(enemy.type === 'boss' ? 'boss' : 'monster', enemy.name);
+
+    let petBonusAtk = 0;
+    player.activePetIds.forEach(id => {
+        let p = player.pets.find(p => p.id === id);
+        if(p) petBonusAtk += p.bonusAtk;
+    });
+
+    let pAtk = player.atk + petBonusAtk;
+    let pHp = player.hp;
+    let eHp = enemy.hp;
+
+    document.getElementById('enemy-info').innerHTML = `
+        <h4>當前挑戰：${enemy.name}</h4>
+        <p>對手生命: ${eHp} | 攻擊力: ${enemy.atk} | 防禦力: ${enemy.def}</p>
+        <p style="color:#63b3ed;">*陣容聯軍：${player.name} (寵物出戰助力總攻 +${petBonusAtk})</p>
+    `;
+
+    logMsg(`★-----------------------------------★`);
+    logMsg(`⚔️ 遭遇戰鬥：<b>${enemy.name}</b> 瞬間爆發打響！`);
+    
+    let round = 1;
+    let win = false;
+    while(pHp > 0 && eHp > 0 && round <= 25) {
+        let isCrit = Math.random() * 100 < player.crit;
+        let dmgToEnemy = Math.max(2, (isCrit ? pAtk * 2 : pAtk) - enemy.def);
+        eHp -= dmgToEnemy;
+        
+        if(eHp <= 0) { win = true; break; }
+
+        let dmgToPlayer = Math.max(2, enemy.atk - player.def);
+        pHp -= dmgToPlayer;
+        
+        if(pHp <= 0) break;
+        round++;
+    }
+
+    if(win) {
+        let coinGained = mode === 'boss' ? 1000 : (mode === 'elite' ? 400 : 150);
+        player.money += coinGained;
+        logMsg(`🏆 <span class="legend"><b>大獲全勝！</b></span> 歷經 ${round} 回合斬滅妖魔。`);
+        logMsg(`獲得戰利品：靈石 +${coinGained}`);
+        
+        let expGained = mode === 'boss' ? 300 : (mode === 'elite' ? 120 : 40);
+        gainExp(expGained);
+
+        // 隨機掉落
+        if(Math.random() < 0.65) {
+            let lootPool = [
+                { name: "戰神殘劍", type: "weapon", desc: "古戰場遺落飛劍(隨機+12攻)" },
+                { name: "太虛神晶衣", type: "armor", desc: "上古防禦仙衣" },
+                { name: "天雷卡", type: "card", desc: "引導萬雷的圖騰卡片" },
+                { name: "太古靈蛋", type: "egg", pool: "legend" }
+            ];
+            let loot = JSON.parse(JSON.stringify(lootPool[Math.floor(Math.random() * lootPool.length)]));
+            loot.id = Date.now() + Math.random();
+            player.bag.push(loot);
+            logMsg(`🎁 奇緣天降！福源獲得：【${loot.name}】並收納至儲物袋！`);
+            if(loot.type==='weapon'||loot.type==='armor'||loot.type==='card') unlockBook(loot.type, loot.name);
+        }
+    } else {
+        logMsg(`💀 境界不穩！你不幸在第 ${round} 回合敗下陣來，掛機未中斷，繼續汲取戰鬥經驗！`);
+        gainExp(10); // 失敗仍獲得保底小修為
+    }
+    updatePlayerUI();
+}
+
+// 煉丹與煉器
+function craftItem(type) {
+    let resultBox = document.getElementById('craft-result');
+    if(type === 'weapon') {
+        let mat = player.bag.find(i => i.name === "煉器鐵石" && i.count >= 2);
+        if(!mat) return alert("煉器鐵石不足2個！無法開爐。");
+        mat.count -= 2;
+
+        let randAtk = Math.floor(Math.random() * 35) + 5;
+        let crafted = { id: Date.now(), name: "自製修仙飛劍", type: "weapon", desc: `自製純陽飛劍 (隨機鍛造屬性：攻擊+${randAtk})` };
+        player.bag.push(crafted);
+        resultBox.innerHTML = `🔥 <b>成功開爐！</b> 煉製出 <span class='epic'>${crafted.name}</span> (${crafted.desc})`;
+        unlockBook("weapon", "鐵劍");
+    } else {
+        let mat = player.bag.find(i => i.name === "仙道靈草" && i.count >= 2);
+        if(!mat) return alert("仙道靈草不足2個！無法凝丹。");
+        mat.count -= 2;
+
+        let randHp = Math.floor(Math.random() * 120) + 20;
+        player.hp += randHp;
+        player.curHp = player.hp;
+        resultBox.innerHTML = `🍃 <b>九轉玄丹成了！</b> 內服洗髓：永久增加生命最大值 +${randHp}！`;
+    }
+    updatePlayerUI();
+    updateBagUI();
+}
+
+// 寵物與孵蛋
+function updatePetUI() {
+    let eggHtml = "";
+    let petHtml = "";
+    
+    player.bag.forEach((item) => {
+        if(item.type === 'egg') {
+            eggHtml += `<div class='item-card'>🥚 ${item.name} (${item.pool==='legend'?'神話級':'史詩級'}) <button class='btn' onclick='hatchEgg(${item.id})'>進行隨機孵化</button></div>`;
+        }
+    });
+    document.getElementById('egg-list').innerHTML = eggHtml || "當前儲物袋內沒有靈寵蛋";
+
+    player.pets.forEach(pet => {
+        let isActive = player.activePetIds.includes(pet.id);
+        petHtml += `
+            <div class='item-card' style='border-color:#4facfe;'>
+                <b>🐾 ${pet.name}</b> <span class='epic'>[${pet.quality}]</span><br>
+                隨機伴生加成：出戰時助力角色攻擊力 <b>+${pet.bonusAtk}</b><br>
+                狀態: ${isActive ? '<span style="color:#eab308; font-weight:bold;">★出戰中★</span>':'靜止休息中'}<br>
+                <button class='btn' onclick='togglePet(${pet.id})'>${isActive?'召回休息':'指派上場出戰'}</button>
+            </div>
+        `;
+    });
+    document.getElementById('pet-list').innerHTML = petHtml || "尚無任何孵化出來的靈寵";
+}
+
+function hatchEgg(eggId) {
+    let idx = player.bag.findIndex(i => i.id === eggId);
+    if(idx === -1) return;
+    let egg = player.bag[idx];
+    player.bag.splice(idx, 1);
+
+    let petNames = ["靈狐", "吞天雀", "麒麟幼崽", "五爪金龍"];
+    let name = petNames[Math.floor(Math.random() * petNames.length)];
+    let quality = egg.pool === 'legend' ? "神話" : "史詩";
+    let baseBonus = egg.pool === 'legend' ? 35 : 15;
+    let bonusAtk = baseBonus + Math.floor(Math.random() * 30);
+
+    let newPet = { id: Date.now()+Math.random(), name: name, quality: quality, bonusAtk: bonusAtk };
+    player.pets.push(newPet);
+    
+    unlockBook("pet", name);
+    alert(`🐣 孵化瑞祥之兆！獲得天賦靈寵：【${quality}·${name}】！(隨機伴生屬性: 攻擊力增加+${bonusAtk})`);
+    updatePetUI();
+    updatePlayerUI();
+}
+
+function togglePet(petId) {
+    let activeIdx = player.activePetIds.indexOf(petId);
+    if(activeIdx > -1) {
+        player.activePetIds.splice(activeIdx, 1);
+    } else {
+        if(player.activePetIds.length >= 3) return alert("諸天法陣限制限制！最多只能指派3隻靈寵同時上陣助力！");
+        player.activePetIds.push(petId);
+    }
+    updatePetUI();
+    updatePlayerUI();
+}
+
+// 坊市大拍賣行 買賣雙向
+function updateAuctionUI() {
+    let mHtml = "";
+    auctionMarket.forEach(item => {
+        mHtml += `<div class='item-card flex-between'><div><b>${item.name}</b><br><small>${item.desc}</small><br>坊市價格: <span style='color:#eab308;'>${item.price} 靈石</span></div><button class='btn' onclick='buyFromAuction(${item.id})'>直接競購</button></div>`;
+    });
+    document.getElementById('auction-market-list').innerHTML = mHtml;
+
+    let sHtml = "";
+    player.bag.forEach(item => {
+        if(item.type !== 'mat') {
+            sHtml += `<div class='item-card flex-between'><span>${item.name} (${item.type})</span><button class='btn btn-danger' onclick='sellToAuction(${item.id})'>以 300 靈石速售</button></div>`;
+        }
+    });
+    document.getElementById('auction-sell-list').innerHTML = sHtml || "儲物袋內無符合規格的多餘法寶可供變賣拍賣";
+}
+
+function buyFromAuction(id) {
+    let idx = auctionMarket.findIndex(i => i.id === id);
+    if(idx === -1) return;
+    let item = auctionMarket[idx];
+    if(player.money < item.price) return alert("❌ 囊中羞澀！持有靈石數量不足以參與此寶競標！");
+    
+    player.money -= item.price;
+    auctionMarket.splice(idx, 1);
+    
+    item.id = Date.now() + Math.random();
+    player.bag.push(item);
+    alert(`🎉 成功從大拍賣行中拿下【${item.name}】！寶物已移至儲物袋。`);
+    updateAuctionUI();
+    updatePlayerUI();
+}
+
+function sellToAuction(id) {
+    let idx = player.bag.findIndex(i => i.id === id);
+    if(idx === -1) return;
+    let item = player.bag[idx];
+    player.bag.splice(idx, 1);
+
+    player.money += 300;
+    auctionMarket.push({ id: Date.now()+Math.random(), name: item.name, type: item.type, price: 450, desc: "由名震一方的散修道友高價寄售的絕代法寶" });
+    alert(`📦 寄售成功！【${item.name}】已成功轉交給坊市商會拍賣，當場折現換取 300 靈石！`);
+    updateAuctionUI();
+    updatePlayerUI();
+}
+
+function refreshAuctionMarket() {
+    auctionMarket = [
+        { id: Date.now()+1, name: "太虛神劍", type: "weapon", price: 1200, desc: "流光四溢，天道淬煉之絕代大快神兵" },
+        { id: Date.now()+2, name: "九天玄晶鎧", type: "armor", price: 1000, desc: "極寒北海玄晶鐵所鑄，至尊不滅反震防護" },
+        { id: Date.now()+3, name: "真龍神鳳蛋", type: "egg", pool:"legend", price: 800, desc: "隱隱傳出太古龍吟，隨機孵化出超品洪荒神獸" }
+    ];
+    updateAuctionUI();
+}
+
+// 諸天圖鑑
+function showBook(type) {
+    let displayBox = document.getElementById('book-display');
+    let items = Dict[type];
+    let html = "";
+    items.forEach(name => {
+        let isUnlocked = player.unlockedBooks && player.unlockedBooks[type] && player.unlockedBooks[type].includes(name);
+        html += `<div class='illust-card ${isUnlocked ? 'unlocked':''}'>
+            <div style='font-size:24px;'>${type==='weapon'?'⚔️':type==='armor'?'🛡️':type==='card'?'🃏':type==='pet'?'🐾':'👹'}</div>
+            <div style='font-size:12px; margin-top:5px;'>${isUnlocked ? name : "？？？"}</div>
+        </div>`;
+    });
+    displayBox.innerHTML = html;
+}
+</script>
+
+</body>
+</html>
